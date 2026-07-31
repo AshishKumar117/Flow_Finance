@@ -4,6 +4,15 @@ A multi-user, multi-currency personal finance dashboard built with Next.js 14 (A
 
 Track income, control spending, set budgets, plan savings goals, automate recurring transactions and export PDF/CSV reports — all in one privacy-first app.
 
+## About
+
+FlowFinance is a **multi-user, multi-currency personal finance SaaS** that gives you a complete picture of your money in one place. Every user gets their own secure workspace with accounts, transactions, budgets, savings goals, recurring automation and exportable PDF/CSV reports — fully isolated from other users.
+
+It is designed to replace the usual tangle of spreadsheets and banking apps with a single, fast dashboard: connect your accounts (bank, cash, card, wallet, investment), log spending in any currency, and let FlowFinance convert, aggregate and forecast everything into your base currency automatically.
+
+- **Live demo:** https://flowfinance-rho.vercel.app
+- **Demo login:** `demo@flowfinance.app` / `demo1234`
+
 ## Features
 
 - **Dashboard** — net worth, cash flow, spending by category, budget health, upcoming recurring, recent activity

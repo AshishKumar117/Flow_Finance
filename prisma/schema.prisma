@@ -1,0 +1,170 @@
+// FlowFinance Prisma schema
+// -------------------------------------------------------------
+// Money is stored as INTEGER in the smallest currency unit (cents),
+// never as floats — see src/lib/money.ts for the helpers.
+//
+// NOTE: type fields (account.type, transaction.type, budget.period, ...)
+// are modelled as String + TS constants rather than Prisma enums so the
+// schema stays portable.
+// -------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  image          String?
+  hashedPassword String?
+  currency       String    @default("USD")
+  onboarded      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  accounts       Account[]
+  categories     Category[]
+  transactions   Transaction[]
+  budgets        Budget[]
+  savingsGoals   SavingsGoal[]
+  recurrings     RecurringTransaction[]
+  exchangeRates  ExchangeRate[]
+}
+
+model Account {
+  id            String        @id @default(cuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  type          String // BANK | CASH | CARD | WALLET | INVESTMENT
+  currency      String        @default("USD")
+  openingBalance Int          @default(0)
+  isArchived    Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  transactions  Transaction[]
+  recurrings    RecurringTransaction[]
+
+  @@index([userId])
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  userId       String? // null = system default category
+  user         User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  type         String // INCOME | EXPENSE
+  icon         String?
+  colorHex     String?
+  transactions Transaction[]
+  budgets      Budget[]
+  recurrings   RecurringTransaction[]
+
+  @@index([userId])
+}
+
+model Transaction {
+  id             String      @id @default(cuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accountId      String
+  account        Account     @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  type           String // INCOME | EXPENSE | TRANSFER
+  amount         Int // smallest currency unit (cents)
+  currency       String
+  date           DateTime
+  note           String?
+  isRecurring    Boolean     @default(false)
+  recurrenceRule String?
+  attachmentUrl  String?
+  createdAt      DateTime    @default(now())
+
+  @@index([userId, date])
+  @@index([userId, categoryId])
+  @@index([userId, accountId])
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  amount     Int
+  period     String // MONTHLY | WEEKLY | YEARLY
+  startDate  DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, categoryId, period])
+  @@index([userId])
+}
+
+model SavingsGoal {
+  id           String         @id @default(cuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  targetAmount Int
+  currentAmount Int           @default(0)
+  targetDate   DateTime?
+  icon         String?
+  createdAt    DateTime       @default(now())
+  contributions Contribution[]
+
+  @@index([userId])
+}
+
+model Contribution {
+  id     String       @id @default(cuid())
+  goalId String
+  goal   SavingsGoal  @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  amount Int
+  date   DateTime     @default(now())
+  note   String?
+
+  @@index([goalId])
+}
+
+model RecurringTransaction {
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  accountId          String
+  account            Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  categoryId         String?
+  category           Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  type               String // INCOME | EXPENSE
+  amount             Int
+  currency           String
+  frequency          String // DAILY | WEEKLY | MONTHLY | YEARLY
+  interval           Int       @default(1)
+  startDate          DateTime
+  nextRunDate        DateTime
+  isActive           Boolean   @default(true)
+  reviewBeforePosting Boolean  @default(false)
+  note               String?
+  lastRunDate        DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([userId, nextRunDate])
+}
+
+model ExchangeRate {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  baseCurrency   String
+  targetCurrency String
+  rate           Float
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@unique([userId, baseCurrency, targetCurrency])
+  @@index([userId])
+}
